@@ -246,6 +246,10 @@ def _built(report, p, game):
     if g:
         before = GRAPHICS_APIS.get(g["before"][0], f"graphics API {g['before'][0]}")
         did.append(f"Switched the game's graphics setting from {before} to Metal.")
+    gj = steps.get("graphics_jobs")
+    if gj and gj.get("turned_off"):
+        did.append("Turned off Unity's graphics jobs in the game's start-up settings (boot.config): with them, this "
+                   "Unity version's Mac player can hang. Multithreaded rendering stays on.")
     videos = p.get("video_clips", 0)
     mv = steps.get("mac_video_shader")
     if mv and mv.get("file"):

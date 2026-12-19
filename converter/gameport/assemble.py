@@ -99,9 +99,21 @@ def app_identity(company, product):
     """Space-free .app name (embedded videos fail to open from a path with spaces) and a bundle identifier
     distinct from the real game, so preferences and saves never mix with it."""
     name = "".join(c for c in product if c.isalnum() or c in "-_.") or "Game"
-    ident = "local.gameporting." + ".".join(
-        "".join(c for c in part.lower() if c.isalnum()) or "x" for part in (company, product))
+    ident = "local.gameporting." + ".".join(_ident_part(part) for part in (company, product))
     return name, ident
+
+
+def _ident_part(part):
+    """One bundle-identifier component: ASCII letters and digits only, as Apple requires. str.isalnum() is also true
+    for e.g. Japanese, and a non-ASCII identifier breaks Metal's shader compiler at run time (its module cache path
+    under /var/folders comes out garbled: "could not build module 'monolithic_metal'", then a crash). A name with
+    other characters keeps its ASCII letters and gets a short stable hash of the whole name, so it stays distinct."""
+    ascii_part = "".join(c for c in part.lower() if c.isascii() and c.isalnum())
+    if ascii_part and ascii_part == "".join(c for c in part.lower() if c.isalnum()):
+        return ascii_part
+    if not part.strip():
+        return "x"
+    return (ascii_part or "x") + hashlib.sha1(part.encode("utf-8")).hexdigest()[:8]
 
 
 def install_launcher(app, launcher):

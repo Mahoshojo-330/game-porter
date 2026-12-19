@@ -11,7 +11,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from gameport.assemble import LAUNCHER_NAME, PLAYER_KEY, Template, assemble
+from gameport.assemble import LAUNCHER_NAME, PLAYER_KEY, Template, app_identity, assemble
 
 # 32 bytes of Finder info, as Finder writes for a file with a color tag
 FINDER_INFO = "00000000000000000C00000000000000" "00000000000000000000000000000000"
@@ -88,6 +88,22 @@ class AssembleTests(unittest.TestCase):
         verify = subprocess.run(["codesign", "--verify", "--deep", "--strict", str(self.app)],
                                 capture_output=True, text=True)
         self.assertEqual(verify.returncode, 0, verify.stderr)
+
+
+class IdentityTests(unittest.TestCase):
+    def test_bundle_identifiers_are_ascii(self):
+        import re
+        for company, product in [("Bielograf", "クロネのとなり"), ("Studio", "Ünïcødé Game"), ("株式会社", "Game 2")]:
+            with self.subTest(product=product):
+                ident = app_identity(company, product)[1]
+                self.assertRegex(ident, r"^[A-Za-z0-9.-]+$")  # what Apple allows; Metal breaks otherwise
+                self.assertEqual(ident, app_identity(company, product)[1])  # stable: saves stay where they are
+
+    def test_ascii_names_keep_their_old_identifier(self):
+        self.assertEqual(app_identity("Team Cherry", "Hollow Knight")[1], "local.gameporting.teamcherry.hollowknight")
+
+    def test_different_non_ascii_names_stay_distinct(self):
+        self.assertNotEqual(app_identity("A", "クロネのとなり")[1], app_identity("A", "シロネのとなり")[1])
 
 
 if __name__ == "__main__":

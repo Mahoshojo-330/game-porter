@@ -37,7 +37,7 @@ import time
 import traceback
 from pathlib import Path
 
-from . import bundle, cinematics, fmod, il2cpp, preflight, steam, validate
+from . import bootconfig, bundle, cinematics, fmod, il2cpp, preflight, steam, validate
 from .video_shader import MAC_VIDEO_SHADER, VideoShaderError, build_video_shader, cached_video_shader
 from .assemble import Template, TemplateError, app_identity, assemble
 from .gfxapi import GraphicsApiError, patch_graphics_api
@@ -287,6 +287,18 @@ def convert(input_path, output_dir, config=None, log=print, progress=None, shade
                                           layouts.release_tree(141))
             packed_out["globalgamemanagers"] = out
         step("graphics_api", before=old, after=new)
+
+        boot = data / bootconfig.FILE
+        if boot.is_file():
+            text = boot.read_bytes().decode("utf-8", "surrogateescape")
+            settings = bootconfig.graphics_jobs(text)
+            turn_off, reason = bootconfig.decide(profile["unity"], settings, config.get("graphics_jobs", "auto"))
+            if turn_off:
+                (work / bootconfig.FILE).write_bytes(
+                    bootconfig.without_graphics_jobs(text).encode("utf-8", "surrogateescape"))
+                replacements[bootconfig.FILE] = work / bootconfig.FILE
+            if settings:
+                step("graphics_jobs", before=settings, turned_off=turn_off, reason=reason)
 
         stage("video", _n_videos(profile["video_clips"]), 0.64)
         if profile["video_clips"]:

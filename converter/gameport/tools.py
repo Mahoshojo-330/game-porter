@@ -7,7 +7,9 @@ that folder is set (paths.py):
    "video_shaders": {"6000.0.61f1": "/path/to/Mac/unity_builtin_extra"},  optional: overrides the Mac video
                                                                   shader that the user's Unity makes (video_shader.py)
    "steam_mac_dylib": "/path/to/libsteam_api.dylib",              optional: see find_steam_mac_libraries
-   "fmod_mac_dir": "/path/to/fmodstudio20235.unitypackage"}       optional: see find_fmod_mac_libraries
+   "fmod_mac_dir": "/path/to/fmodstudio20235.unitypackage",       optional: see find_fmod_mac_libraries
+   "graphics_jobs": "auto"}                                       optional: "auto", "off" or "keep"; whether the
+                                                                  game's graphics jobs are turned off (bootconfig.py)
 """
 import glob
 import hashlib
